@@ -3,7 +3,8 @@ using System.Drawing;
 using System.Drawing.Text;
 using System.Threading.Tasks;
 using System.Windows.Forms;
-
+using System.Threading;
+    
 namespace PONG
 {
     public partial class Form1 : Form
@@ -28,6 +29,9 @@ namespace PONG
         bool paddleLeftUp;
         bool paddleLeftDown;
 
+        private volatile bool ballingThreadActive = false;
+
+        private Thread ballingThread;
 
         public Form1()
         {
@@ -82,7 +86,38 @@ namespace PONG
 
         }
 
-        private void ballMovementTimer_Tick(object sender, EventArgs e)
+        private void StartBalling()
+        {
+            ballingThreadActive = true;
+
+            ballingThread = new Thread(() =>
+            {
+                while (ballingThreadActive)
+                {
+                    this.Invoke((MethodInvoker)delegate
+                    {
+                        BallMovement();
+                    });
+
+                    Thread.Sleep(20);
+                }
+            });
+
+            ballingThread.IsBackground = true;
+            ballingThread.Start();
+        }
+
+        private void StopBalling()
+        {
+            ballingThreadActive = false;
+
+            if (ballingThread != null && ballingThread.IsAlive)
+            {
+                ballingThread.Join();
+            }
+        }
+
+        private void BallMovement()
         {
             
 
@@ -100,12 +135,13 @@ namespace PONG
 
             if (x < 0)
             {
-                PlayerScored("Right");
+
+                this.BeginInvoke(new Action(() => PlayerScored("Right")));
                 return;
             }     
             else if (x > (screenW - ballW))
             {
-                PlayerScored("Left");
+                this.BeginInvoke(new Action(() => PlayerScored("Left")));
                 return;
             }
 
@@ -163,10 +199,10 @@ namespace PONG
             {
                 if (tempLabel == ScoreRight)
                 {
-                    Victory("O jogador da esquerda");
+                    Victory("O jogador da direita");
                 } else
                 {
-                    Victory("O jogador da direita");
+                    Victory("O jogador da esquerda");
                 }
             } else
             {
@@ -178,14 +214,14 @@ namespace PONG
 
         private void ResetBall()
         {
-            ballMovementTimer.Stop();
+            StopBalling();
             ballPct.Location = new Point(395, 220);
         }
 
         private async void StartBall()
         {
             await Task.Delay(1000);
-            ballMovementTimer.Start();
+            StartBalling();
         }
 
         private void Victory(string winningSide)
@@ -215,7 +251,7 @@ namespace PONG
             if (!Jogo.isPaused)
             {
                 playersMovementTimer.Stop();
-                ballMovementTimer.Stop();
+                StopBalling();
                 pauseButton.Text = "Despausar";
                 Jogo.isPaused = true;
             } else
@@ -223,7 +259,7 @@ namespace PONG
                 if (Jogo.hasGameStarted)
                 {
                     playersMovementTimer.Start();
-                    ballMovementTimer.Start();
+                    StartBalling();
                 }
                 pauseButton.Text = "Pausar";
                 Jogo.isPaused = false;
@@ -254,7 +290,7 @@ namespace PONG
             PaddleRight.Location =   new Point(790, 140);
 
             InitializeBall();
-            ballMovementTimer.Stop();
+            StopBalling();
             Jogo.hasGameStarted = false;
         }
 
@@ -294,36 +330,33 @@ namespace PONG
         private void playersMovementTimer_Tick(object sender, EventArgs e)
         {
 
-            if (paddleLeftUp) { PaddleLeft.Location = new Point(PaddleLeft.Location.X, PaddleLeft.Location.Y - playerMovementSpeed); }
-            if (paddleLeftDown) { PaddleLeft.Location = new Point(PaddleLeft.Location.X, PaddleLeft.Location.Y + playerMovementSpeed); }
-            
-            if (paddleRightUp) { PaddleRight.Location = new Point(PaddleRight.Location.X, PaddleRight.Location.Y - playerMovementSpeed); }
-            if (paddleRightDown) { PaddleRight.Location = new Point(PaddleRight.Location.X, PaddleRight.Location.Y + playerMovementSpeed); }
+            if (paddleLeftUp && !(PaddleLeft.Location.Y - playerMovementSpeed < 0))
+            {
+                PaddleLeft.Location = new Point(PaddleLeft.Location.X, PaddleLeft.Location.Y - playerMovementSpeed);
+            }
+            if (paddleLeftDown && !(PaddleLeft.Location.Y + PaddleLeft.Height + playerMovementSpeed > this.Height - 50))
+            {
+                PaddleLeft.Location = new Point(PaddleLeft.Location.X, PaddleLeft.Location.Y + playerMovementSpeed);
+            }
+
+            if (paddleRightUp && !(PaddleRight.Location.Y - playerMovementSpeed < 0))
+            {
+                PaddleRight.Location = new Point(PaddleRight.Location.X, PaddleRight.Location.Y - playerMovementSpeed);
+            }
+            if (paddleRightDown && !(PaddleRight.Location.Y + PaddleRight.Height + playerMovementSpeed > this.Height - 50))
+            {
+                PaddleRight.Location = new Point(PaddleRight.Location.X, PaddleRight.Location.Y + playerMovementSpeed);
+            }
         }
 
-        //protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
-        //{
-        //    if (keyData == Keys.Up)
-        //    {
-        //        // Seta para cima pressionada
-        //        return true;
-        //    }
+        private void Form1_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            ballingThreadActive = false;
 
-        //    return base.ProcessCmdKey(ref msg, keyData);
-        //}
-
-        //protected override bool IsInputKey(Keys keyData)
-        //{
-        //    switch (keyData & Keys.KeyCode)
-        //    {
-        //        case Keys.Up:
-        //        case Keys.Down:
-        //        case Keys.Left:
-        //        case Keys.Right:
-        //            return true;
-        //    }
-
-        //    return base.IsInputKey(keyData);
-        //}
+            if (ballingThread != null)
+            {
+                ballingThread.Join();
+            }
+        }
     }
 }

@@ -32,7 +32,6 @@
             this.PaddleLeft = new System.Windows.Forms.PictureBox();
             this.PaddleRight = new System.Windows.Forms.PictureBox();
             this.ballPct = new System.Windows.Forms.PictureBox();
-            this.ballMovementTimer = new System.Windows.Forms.Timer(this.components);
             this.ScoreLeft = new System.Windows.Forms.Label();
             this.ScoreRight = new System.Windows.Forms.Label();
             this.startButton = new System.Windows.Forms.Button();
@@ -72,11 +71,6 @@
             this.ballPct.Size = new System.Drawing.Size(30, 30);
             this.ballPct.TabIndex = 2;
             this.ballPct.TabStop = false;
-            // 
-            // ballMovementTimer
-            // 
-            this.ballMovementTimer.Interval = 20;
-            this.ballMovementTimer.Tick += new System.EventHandler(this.ballMovementTimer_Tick);
             // 
             // ScoreLeft
             // 
@@ -181,7 +175,6 @@
         private System.Windows.Forms.PictureBox PaddleLeft;
         private System.Windows.Forms.PictureBox PaddleRight;
         private System.Windows.Forms.PictureBox ballPct;
-        private System.Windows.Forms.Timer ballMovementTimer;
         private System.Windows.Forms.Label ScoreLeft;
         private System.Windows.Forms.Label ScoreRight;
         private System.Windows.Forms.Button startButton;
